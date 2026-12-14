@@ -1,0 +1,20 @@
+\begin{table*}[!t]
+\centering
+\caption{Stage-II comparison at $p_2=30$. Each entry gives the mean over the 50 sequences of each length, with the standard deviation in parentheses (in \%). The best mean per column is in bold.}
+\label{tab:folding}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ll cccccc@{}}
+\toprule
+ & Method & $N=6$ & $N=7$ & $N=8$ & $N=9$ & $N=10$ & $N=11$ \\
+\midrule
+\multirow{4}{*}{$P_{\mathcal{F}}$} & Standard QWOA & 53.76 {\scriptsize(7.28)} & 45.40 {\scriptsize(2.78)} & 38.03 {\scriptsize(3.03)} & 25.00 {\scriptsize(0.02)} & 17.64 {\scriptsize(0.18)} & 11.21 {\scriptsize(0.08)} \\
+ & Anchor + Integer mixer & 55.49 {\scriptsize(7.18)} & 46.06 {\scriptsize(2.70)} & 38.07 {\scriptsize(3.70)} & 25.32 {\scriptsize(2.28)} & 17.61 {\scriptsize(0.21)} & 11.21 {\scriptsize(0.08)} \\
+ & Uniform + Anchor mixer & 42.39 {\scriptsize(5.64)} & 30.96 {\scriptsize(0.98)} & 31.87 {\scriptsize(1.76)} & 23.96 {\scriptsize(0.61)} & 17.33 {\scriptsize(0.40)} & 12.97 {\scriptsize(0.31)} \\
+ & \textbf{AQWOA} & \textbf{91.13} {\scriptsize(9.48)} & \textbf{94.54} {\scriptsize(5.21)} & \textbf{94.73} {\scriptsize(3.30)} & \textbf{96.24} {\scriptsize(2.76)} & \textbf{96.91} {\scriptsize(1.55)} & \textbf{96.91} {\scriptsize(1.65)} \\
+\midrule
+\multirow{4}{*}{$P_{\mathrm{GS}}$} & Standard QWOA & 30.77 {\scriptsize(4.66)} & 25.14 {\scriptsize(3.47)} & 15.49 {\scriptsize(5.56)} & 0.49 {\scriptsize(0.83)} & 0.04 {\scriptsize(0.03)} & 0.02 {\scriptsize(0.01)} \\
+ & Anchor + Integer mixer & 32.59 {\scriptsize(5.19)} & 25.22 {\scriptsize(3.22)} & 15.43 {\scriptsize(5.82)} & 0.53 {\scriptsize(0.99)} & 0.05 {\scriptsize(0.03)} & 0.02 {\scriptsize(0.01)} \\
+ & Uniform + Anchor mixer & 33.30 {\scriptsize(4.72)} & 25.94 {\scriptsize(2.19)} & 23.88 {\scriptsize(4.76)} & 1.83 {\scriptsize(4.98)} & 0.18 {\scriptsize(0.24)} & 0.09 {\scriptsize(0.10)} \\
+ & \textbf{AQWOA} & \textbf{55.84} {\scriptsize(20.27)} & \textbf{48.65} {\scriptsize(17.05)} & \textbf{35.66} {\scriptsize(9.40)} & \textbf{21.84} {\scriptsize(10.40)} & \textbf{21.63} {\scriptsize(6.90)} & \textbf{17.54} {\scriptsize(8.75)} \\
+\bottomrule
+\end{tabular*}
+\end{table*}

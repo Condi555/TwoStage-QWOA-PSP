@@ -1,0 +1,61 @@
+{
+ "settings": {
+  "lengths": [
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "sequences": 50,
+  "depths": [
+   5,
+   10,
+   20,
+   30
+  ],
+  "methods": [
+   "uniform_integer",
+   "anchor_integer",
+   "uniform_anchor_mixer",
+   "anchor_qwoa"
+  ],
+  "seed": 20261107,
+  "alpha": 0.25,
+  "gamma_bounds": [
+   -6.283185307179586,
+   6.283185307179586
+  ],
+  "time_bounds": [
+   0.0,
+   3.141592653589793
+  ],
+  "maxiter": 500,
+  "ftol": 1e-10,
+  "gtol": 1e-07
+ },
+ "lambda_N": {
+  "6": 4.0,
+  "7": 15.0,
+  "8": 23.0,
+  "9": 30.0,
+  "10": 30.0,
+  "11": 37.0
+ },
+ "anchor_p_feasible": {
+  "6": 0.9972030529416558,
+  "7": 0.9980582088651156,
+  "8": 0.996988305709784,
+  "9": 0.9961351874238935,
+  "10": 0.9957495729116046,
+  "11": 0.9949246149086675
+ },
+ "anchors": "exp1_saw_preparation/anchors",
+ "environment": {
+  "python": "3.8.10",
+  "numpy": "1.23.5",
+  "scipy": "1.10.1",
+  "platform": "Windows-10-10.0.26200-SP0"
+ }
+}

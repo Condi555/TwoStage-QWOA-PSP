@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.tmp
+# outputs of test runs (see README)
+smoke/
+rerun/
+scan_test/
