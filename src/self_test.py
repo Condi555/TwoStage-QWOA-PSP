@@ -3,7 +3,8 @@
   1. geometry: overlaps and contacts agree with an independent enumeration in 3D tetrahedral coordinates,
      and the number of self-avoiding conformations |F| is 27, 79, 233, 683 for N = 6..9;
   2. penalty weight lambda_N = 4, 15, 23, 30 for N = 6..9, and the ground states of Q_II are X*;
-  3. both integer-mixer implementations, the anchor mixer and the Stage-I circuit agree with dense expm;
+  3. all integer-mixer implementations, the binary mixer, the anchor mixer and the Stage-I circuit agree with
+     dense expm;
   4. CVaR agrees with a direct formula, and the adjoint gradient agrees with central finite differences
      for all four Stage-II methods.
 
@@ -16,6 +17,7 @@ from scipy.linalg import expm
 
 import problem
 import stage1
+import stage1_starts
 import stage2
 
 TETRA_STEPS = np.array(((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)))
@@ -76,6 +78,10 @@ def run():
         mixer = stage2.IntegerMixer(n_turns)
         assert np.allclose(mixer.apply(psi, t), exact)
         assert np.allclose(mixer.generator(psi), h_int @ psi)
+        assert np.allclose(stage1_starts.integer_mixer(psi, t), exact)
+        x, qubits = np.array([[0, 1], [1, 0]]), 2 * n_turns
+        h_bin = sum(np.kron(np.kron(np.eye(2 ** q), x), np.eye(2 ** (qubits - q - 1))) for q in range(qubits))
+        assert np.allclose(stage1_starts.binary_mixer(psi, t), expm(-1j * t * h_bin) @ psi)
         r = _random_state(rng, 4 ** n_turns)
         assert np.allclose(stage2.AnchorMixer(r).apply(psi, t), expm(-1j * t * np.outer(r, r.conj())) @ psi)
 
@@ -87,6 +93,7 @@ def run():
     for gamma, tau in zip(angles[0::2], angles[1::2]):
         psi = expm(-1j * tau * h_int) @ (np.exp(1j * gamma * nv.cost) * psi)
     assert np.allclose(nv.state(angles), psi, atol=1e-12)
+    assert np.allclose(stage1_starts.state(nv.cost, "integer", p1, (0.7, 0.4, 0.3)), psi, atol=1e-12)
 
     # 4. CVaR and the adjoint gradient
     overlaps, contact = problem.geometry(length)

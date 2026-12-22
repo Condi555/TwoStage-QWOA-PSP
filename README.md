@@ -7,12 +7,21 @@ This repository contains the source code for reproducing the figures and results
 > [arXiv:2612.34632](https://arxiv.org/abs/2612.34632)
 
 
+
+This repository contains the source code for reproducing the figures and results in the following paper:
+
+> **Two-Stage Quantum-Walk Algorithm for Constrained Combinatorial Optimization: Protein Folding on a Tetrahedral Lattice**
+> Kang Xu, Mathieu Roget, Kaushika De Silva, Cédric Damour, Yusen Wu, Frederic Cadet, and Jingbo B. Wang
+> [arXiv:2612.34632](https://arxiv.org/abs/2612.34632)
+
 Code and data that reproduce every numerical result of the paper. All quantum states are simulated exactly as state vectors, with no measurement sampling and no noise.
 
 The framework has two stages:
 
 - **Stage I** (`exp1_saw_preparation/`) solves the self-avoiding walk (SAW) problem. NVQWOA with heuristic initialization minimizes the overlap cost $Q_\mathrm{I}$ and prepares an **anchor state** $|r\rangle$ whose amplitude is concentrated on the feasible (self-avoiding) conformations. Stage I depends only on the chain length $N$, so one anchor state serves every sequence of that length.
 - **Stage II** (`exp2_whole_scheme/`) solves the protein structure prediction (PSP) problem for each sequence. Starting from $|r\rangle$, a quantum walk alternates the cost layer $e^{-i\gamma Q_\mathrm{II}}$ with the **anchor mixer** $e^{-itH_r}$, $H_r=|r\rangle\langle r|$. The full method is called **AQWOA** and is compared with three ablations.
+
+The folder `appendix_stage1_initialization/` holds the two studies of the paper's appendix on how Stage I depends on its starting point; they motivate the heuristic initialization (the paper's *favorable start*).
 
 Every command below is run from this folder (the one containing this README), and every path is relative to it.
 
@@ -30,14 +39,17 @@ Check the simulation code against independent references (about 5 s):
 python src/self_test.py
 ```
 
-Regenerate every figure and table of the paper from the saved results (seconds; nothing is simulated):
+Regenerate every figure and table of the paper from the saved results (seconds; no optimization is run):
 
 ```
 python exp1_saw_preparation/plot_stage1_depth.py
 python exp2_whole_scheme/plot_warmstart.py
 python exp2_whole_scheme/plot_ablation_strips.py
 python exp2_whole_scheme/plot_depth.py
+python exp2_whole_scheme/replay_layers.py
 python exp2_whole_scheme/table_folding.py
+python appendix_stage1_initialization/plot_random_start.py
+python appendix_stage1_initialization/plot_landscape.py
 ```
 
 Rerun the experiments from scratch: see [How to reproduce](#how-to-reproduce).
@@ -53,6 +65,7 @@ Two-Stage-Quantum-Walk-based-Optimization-Framework/
 ├── src/                           shared library
 │   ├── problem.py                 lattice and turn encoding, Q_I and Q_II, penalty weight, sequences and random starts
 │   ├── stage1.py                  Stage I: NVQWOA (integer mixer, linear schedule) -> anchor state |r>
+│   ├── stage1_starts.py           Stage I from arbitrary starts, integer or binary mixer (appendix studies)
 │   ├── stage2.py                  Stage II: integer and anchor mixers, CVaR, adjoint gradient, one optimization run
 │   ├── self_test.py               checks against independent references
 │   ├── plot_style.py              figure style
@@ -65,17 +78,25 @@ Two-Stage-Quantum-Walk-based-Optimization-Framework/
 │   ├── results/stage1_depth.json  depth-scan results
 │   ├── figures/                   fig_exp1_saw_depth.(png|pdf|svg)
 │   └── run_log.txt                log of the depth scan
-└── exp2_whole_scheme/             Stage II (the complete two-stage framework)
-    ├── run_stage2.py              main experiment: 4 methods x N = 6..11 x 50 sequences x p2 = 5, 10, 20, 30
-    ├── table_folding.py           paper's table tab:folding
-    ├── table_mean_sd.py           mean ± SD of every method, N and p2
-    ├── plot_warmstart.py          paper's warm-start figure
-    ├── plot_ablation_strips.py    paper's ablation figure fig:ablation
-    ├── plot_depth.py              paper's depth figure fig:depth
-    ├── results/                   results.csv (4800 runs, the paper's data) and run_config.json
-    ├── results_seed20261213/      the same experiment with another master seed (robustness check)
-    ├── tables/                    tab_folding_p2_30.tex, mean_sd.md, mean_sd.csv
-    └── figures/                   the paper's Stage-II figures (png and pdf)
+├── exp2_whole_scheme/             Stage II (the complete two-stage framework)
+│   ├── run_stage2.py              main experiment: 4 methods x N = 6..11 x 50 sequences x p2 = 5, 10, 20, 30
+│   ├── table_folding.py           paper's table tab:folding
+│   ├── table_mean_sd.py           mean ± SD of every method, N and p2
+│   ├── plot_warmstart.py          paper's warm-start figure
+│   ├── plot_ablation_strips.py    paper's ablation figure fig:ablation
+│   ├── plot_depth.py              paper's depth figure fig:depth
+│   ├── replay_layers.py           layer-by-layer P_F of the optimized AQWOA circuits, paper's figure fig:res_full
+│   ├── results/                   results.csv (4800 runs, the paper's data), run_config.json, replay_layers_N11_p2_30.json
+│   ├── results_seed20261213/      the same experiment with another master seed (robustness check)
+│   ├── tables/                    tab_folding_p2_30.tex, mean_sd.md, mean_sd.csv
+│   └── figures/                   the paper's Stage-II figures (png and pdf)
+└── appendix_stage1_initialization/
+    ├── run_random_start.py        30 random starts per length, N = 5..13, p1 = 20
+    ├── plot_random_start.py       paper's appendix figure fig:random_start
+    ├── run_landscape.py           random starts and an 18 x 18 grid of starts, N = 6..8, both mixers
+    ├── plot_landscape.py          paper's appendix figure fig:anchor_landscape
+    ├── results/                   random_start.csv, landscape_random.csv, landscape_grid.csv
+    └── figures/                   the two appendix figures (png and pdf)
 ```
 
 **Paper elements and the scripts that produce them**
@@ -86,7 +107,10 @@ Two-Stage-Quantum-Walk-based-Optimization-Framework/
 | Warm-start figure (integer mixer, uniform vs anchor start, p2 = 20) | `exp2_whole_scheme/plot_warmstart.py` | `exp2_whole_scheme/figures/fig_warmstart_p2_20_integer.*` |
 | Ablation figure `fig:ablation` (N = 6–8, p2 = 20) | `exp2_whole_scheme/plot_ablation_strips.py` | `exp2_whole_scheme/figures/fig_framework_strips_N6-8_p2_20.*` |
 | Depth figure `fig:depth` (N = 9–11, p2 = 5–30) | `exp2_whole_scheme/plot_depth.py` | `exp2_whole_scheme/figures/fig_framework_depth_N9-11.*` |
+| Layer-by-layer feasibility figure `fig:res_full` (AQWOA, N = 11, p2 = 30) | `exp2_whole_scheme/replay_layers.py` | `exp2_whole_scheme/figures/fig_replay_layers_N11_p2_30.*` |
 | Table `tab:folding` (N = 6–11, p2 = 30) | `exp2_whole_scheme/table_folding.py` | `exp2_whole_scheme/tables/tab_folding_p2_30.tex` |
+| Appendix figure `fig:random_start` (random starts, N = 5–13, p1 = 20) | `appendix_stage1_initialization/plot_random_start.py` | `appendix_stage1_initialization/figures/fig_appendix_random_start.*` |
+| Appendix figure `fig:anchor_landscape` (landscape and choice of the favorable start, N = 6–8) | `appendix_stage1_initialization/plot_landscape.py` | `appendix_stage1_initialization/figures/fig_2_anchor_landscape.*` |
 | Framework schematic and motivation figure | none (drawn by hand) | — |
 
 **Method names in the paper and in the code** (`arm` column of `results.csv`)
@@ -201,12 +225,40 @@ python exp2_whole_scheme/run_stage2.py --output rerun
 
 ### Step 4 — tables and figures from new results
 
-Every table and plotting script accepts `--results <file>` and `--out <folder>`, for example:
+Every table and plotting script except `replay_layers.py` (next section) accepts `--results <file>` and `--out <folder>`, for example:
 
 ```
 python exp2_whole_scheme/table_folding.py --results rerun/results.csv --out rerun
 python exp2_whole_scheme/plot_depth.py --results rerun/results.csv --out rerun
 ```
+
+### Layer-by-layer feasibility of AQWOA (paper's figure `fig:res_full`; about 5 s)
+
+```
+python exp2_whole_scheme/replay_layers.py
+```
+
+- For each of the 50 sequences at N = 11, p2 = 30, the script reads the optimized parameters `theta_star` of AQWOA from `results/results.csv`, applies the circuit again one layer at a time from the anchor state, and records P_F and P_GS after every layer (layer 0 is the anchor state). No optimization is run.
+- The intermediate layers belong to one circuit optimized at depth p2 = 30, so the curves do not show what a shallower circuit could reach.
+- The replayed final P_F and P_GS must agree with the stored values of every run to within 1e−9; otherwise the script stops.
+- The highlighted sequence is drawn at random from the 50 (`--select-seed`, default 20261215, gives instance 17, HNEDYYEAFHM); `--instance <0-49>` selects one directly. `--length` and `--p2` select another setting, which needs all 50 AQWOA runs in the results file.
+- `--results <file>` reads another results file. There is no `--out`: the output always goes to `exp2_whole_scheme/results/` and `exp2_whole_scheme/figures/` and overwrites files of the same N and p2.
+
+### Appendix studies: starting points of Stage I
+
+```
+python appendix_stage1_initialization/run_random_start.py --output rerun
+python appendix_stage1_initialization/run_landscape.py --output rerun
+python appendix_stage1_initialization/plot_random_start.py --results rerun/random_start.csv --out rerun
+python appendix_stage1_initialization/plot_landscape.py --results rerun --out rerun
+```
+
+- `run_random_start.py`: integer mixer, p1 = 20, N = 5–13, 30 random starts per length (270 runs, 6.4 CPU hours, of which N = 13 takes 5). For a quick test use `--lengths 5 6 7 8`.
+- `run_landscape.py`: N = 6–8 with the integer and the binary mixer; 2160 random starts over 12 depths p1 = 2–30 (`landscape_random.csv`) and 5832 grid starts at p1 = 5, 10, 20 (`landscape_grid.csv`); 0.5 CPU hours in total.
+- Random starts are uniform in $\gamma\in[0,2\pi]$, $t\in[0,\pi]$, $\beta\in[0,1]$. Grid starts are $\gamma=a/\sqrt{p_1}$, $t=b/\sqrt{p_1}$, $\beta=0.15$ with 18 × 18 logarithmically spaced values $a\in[0.1,8]$, $b\in[0.05,4]$. A grid start succeeds in a setting (N, p1, mixer) if its final P_F is within 0.01 of the best P_F found in that setting.
+- The binary mixer $\sum_q X_q$ is used only in this landscape study; every other Stage-I run in the paper uses the integer mixer.
+- Without `--output`, the scripts use `appendix_stage1_initialization/results/`, which already holds every run, so nothing is recomputed. Interrupted runs resume with the same command.
+- The plotting scripts also print the numbers quoted in the appendix.
 
 ### Another master seed
 
@@ -241,6 +293,10 @@ python exp2_whole_scheme/table_mean_sd.py --results exp2_whole_scheme/results_se
 
 `run_config.json` records the settings, $\lambda_N$, the P_F of each anchor state and the software versions. `exp1_saw_preparation/results/stage1_depth.json` has one record per Stage-I run with `p_feasible` (the y value of the Stage-I figure), `theta`, `nit`, `nfev`, `stop_reason` and the per-layer angles.
 
+`exp2_whole_scheme/results/replay_layers_N11_p2_30.json` holds P_F and P_GS after each layer for the highlighted sequence (`p_feasible_per_layer`, `p_gs_per_layer`; 31 values, starting with the anchor state), its summary (`chosen`), and statistics of the per-layer change of P_F over all 50 sequences (`all_50_sequences`). All values are fractions, not percentages.
+
+The three files in `appendix_stage1_initialization/results/` have one row per optimization: `length`, `mixer`, `p1`; `run` and `seed` (random starts) or `a` and `b` (grid starts); the parameters before (`gamma_start`, `t_start`, `beta_start`) and after optimization (`gamma_opt`, `t_opt`, `beta_opt`); P_F before (`p_feasible_start`) and after optimization (`p_feasible`) and of the uniform state (`p_feasible_uniform`); the final $\langle Q_\mathrm{I}\rangle$ (`expected_overlaps`); and `nit`, `nfev`, `stop_reason`, `runtime_seconds`.
+
 **Main numbers** (mean P_GS in %, p2 = 30, 50 sequences per length; the full table with SDs and P_F is `tables/tab_folding_p2_30.tex`):
 
 | Method | N = 6 | 7 | 8 | 9 | 10 | 11 |
@@ -254,12 +310,14 @@ python exp2_whole_scheme/table_mean_sd.py --results exp2_whole_scheme/results_se
 
 ## Verification
 
-- `src/self_test.py` (run at the start of every run script) checks that the overlaps and contacts agree with an independent enumeration in 3D tetrahedral coordinates, that $|\mathcal{F}|$ and $\lambda_N$ have the values above, that both integer-mixer implementations, the anchor mixer and the Stage-I circuit agree with dense matrix exponentials, that the ground states of $Q_\mathrm{II}$ equal $X^*$, and that the adjoint gradient agrees with central finite differences for all four methods.
+- `src/self_test.py` (run at the start of every run script) checks that the overlaps and contacts agree with an independent enumeration in 3D tetrahedral coordinates, that $|\mathcal{F}|$ and $\lambda_N$ have the values above, that all integer-mixer implementations, the binary mixer, the anchor mixer and the Stage-I circuit agree with dense matrix exponentials, that the ground states of $Q_\mathrm{II}$ equal $X^*$, and that the adjoint gradient agrees with central finite differences for all four methods.
 - The anchor states produced by Step 1 are bit-identical to the ones used for the published results.
 - The published Stage-I figure was made with an earlier implementation of the same Stage-I algorithm (a closed-form integer mixer instead of the block-wise one in `src/stage1.py`). The depth scan in this package was recomputed with the code here; its P_F values differ from the earlier ones by at most 1.1e−8, and the regenerated figure is pixel-identical.
 - The 48 runs of the smoke test reproduce the corresponding rows of `results/results.csv` exactly in all columns except `runtime_seconds`, including `theta_star`.
 - With all 4800 runs present, `run_stage2.py` finds nothing to recompute in either results folder, so every `id` matches the job list generated by the code.
 - The tables and figures in `exp2_whole_scheme/` were regenerated by the scripts above; `tab_folding_p2_30.tex` is byte-identical and the three figures are pixel-identical to those made for the paper.
+- `replay_layers.py` reproduces the stored final P_F and P_GS of all 50 AQWOA runs at N = 11, p2 = 30 to within 1e−9. Rerunning it on the original platform gives a byte-identical JSON file and PNG figure.
+- Appendix studies: rerunning all 7992 landscape runs, all 240 random-start runs with N ≤ 12 and 3 of the 30 runs at N = 13 with the code here reproduced the files in `appendix_stage1_initialization/results/` exactly (every column except `runtime_seconds`). The other 27 runs at N = 13 were not repeated. Both regenerated figures are pixel-identical to those in the paper.
 - Data integrity of `results/results.csv`: 4800 rows, `ground_is_x_star` True everywhere, maximum `norm_error` 1.3e−12; `stop_reason`: converged 3815, maxiter 898, optimizer_stop 87.
 
 ---

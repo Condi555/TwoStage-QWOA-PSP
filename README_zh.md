@@ -1,11 +1,20 @@
 # A Two-Stage Quantum Walk-based Optimization Framework for Protein Structure Prediction
 
+
+This repository contains the source code for reproducing the figures and results in the following paper:
+
+> **Two-Stage Quantum-Walk Algorithm for Constrained Combinatorial Optimization: Protein Folding on a Tetrahedral Lattice**
+> Kang Xu, Mathieu Roget, Kaushika De Silva, Cédric Damour, Yusen Wu, Frederic Cadet, and Jingbo B. Wang
+> [arXiv:2612.34632](https://arxiv.org/abs/2612.34632)
+
 本仓库包含复现论文全部数值结果所需的代码和数据。所有量子态都用态矢量精确模拟，没有测量采样，也没有噪声。
 
 框架分两个阶段：
 
 - **Stage I**（`exp1_saw_preparation/`）求解自回避行走（SAW）问题。用带启发式初始化的 NVQWOA 最小化重叠代价 $Q_\mathrm{I}$，制备 **anchor state** $|r\rangle$，它的振幅集中在可行（自回避）构型上。Stage I 只依赖链长 $N$，同一长度的所有序列共用一个 anchor state。
 - **Stage II**（`exp2_whole_scheme/`）对每条序列求解蛋白质结构预测（PSP）问题。从 $|r\rangle$ 出发，量子行走交替施加代价层 $e^{-i\gamma Q_\mathrm{II}}$ 和 **anchor mixer** $e^{-itH_r}$，其中 $H_r=|r\rangle\langle r|$。完整方法称为 **AQWOA**，并与三个消融方法比较。
+
+`appendix_stage1_initialization/` 文件夹是论文附录中的两项研究，考察 Stage I 对起始点的依赖，说明为什么采用启发式初始化（论文中的 *favorable start*）。
 
 下面所有命令都在本文件夹（README 所在的文件夹）中运行，所有路径都相对于本文件夹。
 
@@ -23,14 +32,17 @@ pip install -r requirements.txt
 python src/self_test.py
 ```
 
-从已保存的结果重新生成论文中的全部图和表（几秒钟，不做任何模拟）：
+从已保存的结果重新生成论文中的全部图和表（几秒钟，不重新优化）：
 
 ```
 python exp1_saw_preparation/plot_stage1_depth.py
 python exp2_whole_scheme/plot_warmstart.py
 python exp2_whole_scheme/plot_ablation_strips.py
 python exp2_whole_scheme/plot_depth.py
+python exp2_whole_scheme/replay_layers.py
 python exp2_whole_scheme/table_folding.py
+python appendix_stage1_initialization/plot_random_start.py
+python appendix_stage1_initialization/plot_landscape.py
 ```
 
 从头重跑实验，见[复现步骤](#复现步骤)。
@@ -46,6 +58,7 @@ Two-Stage-Quantum-Walk-based-Optimization-Framework/
 ├── src/                           公共代码
 │   ├── problem.py                 格点与转角编码、Q_I 和 Q_II、惩罚权重、序列与随机初值
 │   ├── stage1.py                  Stage I：NVQWOA（integer mixer、线性调度）-> anchor state |r>
+│   ├── stage1_starts.py           从任意起始点运行 Stage I，integer 或 binary mixer（附录研究）
 │   ├── stage2.py                  Stage II：integer mixer 与 anchor mixer、CVaR、伴随梯度、单次优化
 │   ├── self_test.py               与独立参考实现的对照检查
 │   ├── plot_style.py              作图样式
@@ -58,17 +71,25 @@ Two-Stage-Quantum-Walk-based-Optimization-Framework/
 │   ├── results/stage1_depth.json  深度扫描结果
 │   ├── figures/                   fig_exp1_saw_depth.(png|pdf|svg)
 │   └── run_log.txt                深度扫描的运行日志
-└── exp2_whole_scheme/             Stage II（完整的两阶段框架）
-    ├── run_stage2.py              主实验：4 种方法 × N = 6..11 × 每个长度 50 条序列 × p2 = 5, 10, 20, 30
-    ├── table_folding.py           论文表 tab:folding
-    ├── table_mean_sd.py           每种方法、每个 N 和 p2 的均值 ± SD
-    ├── plot_warmstart.py          论文的 warm-start 图
-    ├── plot_ablation_strips.py    论文的消融图 fig:ablation
-    ├── plot_depth.py              论文的深度图 fig:depth
-    ├── results/                   results.csv（4800 次运行，论文数据）和 run_config.json
-    ├── results_seed20261213/      换一个主种子重复的同一实验（稳健性检查）
-    ├── tables/                    tab_folding_p2_30.tex、mean_sd.md、mean_sd.csv
-    └── figures/                   论文的 Stage II 图（png 和 pdf）
+├── exp2_whole_scheme/             Stage II（完整的两阶段框架）
+│   ├── run_stage2.py              主实验：4 种方法 × N = 6..11 × 每个长度 50 条序列 × p2 = 5, 10, 20, 30
+│   ├── table_folding.py           论文表 tab:folding
+│   ├── table_mean_sd.py           每种方法、每个 N 和 p2 的均值 ± SD
+│   ├── plot_warmstart.py          论文的 warm-start 图
+│   ├── plot_ablation_strips.py    论文的消融图 fig:ablation
+│   ├── plot_depth.py              论文的深度图 fig:depth
+│   ├── replay_layers.py           优化后的 AQWOA 线路逐层的 P_F，论文图 fig:res_full
+│   ├── results/                   results.csv（4800 次运行，论文数据）、run_config.json、replay_layers_N11_p2_30.json
+│   ├── results_seed20261213/      换一个主种子重复的同一实验（稳健性检查）
+│   ├── tables/                    tab_folding_p2_30.tex、mean_sd.md、mean_sd.csv
+│   └── figures/                   论文的 Stage II 图（png 和 pdf）
+└── appendix_stage1_initialization/
+    ├── run_random_start.py        每个长度 30 个随机起始点，N = 5..13，p1 = 20
+    ├── plot_random_start.py       论文附录图 fig:random_start
+    ├── run_landscape.py           随机起始点和 18 × 18 网格起始点，N = 6..8，两种 mixer
+    ├── plot_landscape.py          论文附录图 fig:anchor_landscape
+    ├── results/                   random_start.csv、landscape_random.csv、landscape_grid.csv
+    └── figures/                   两张附录图（png 和 pdf）
 ```
 
 **论文中的图表与对应脚本**
@@ -79,7 +100,10 @@ Two-Stage-Quantum-Walk-based-Optimization-Framework/
 | warm-start 图（integer mixer，uniform 与 anchor 初态对比，p2 = 20） | `exp2_whole_scheme/plot_warmstart.py` | `exp2_whole_scheme/figures/fig_warmstart_p2_20_integer.*` |
 | 消融图 `fig:ablation`（N = 6–8，p2 = 20） | `exp2_whole_scheme/plot_ablation_strips.py` | `exp2_whole_scheme/figures/fig_framework_strips_N6-8_p2_20.*` |
 | 深度图 `fig:depth`（N = 9–11，p2 = 5–30） | `exp2_whole_scheme/plot_depth.py` | `exp2_whole_scheme/figures/fig_framework_depth_N9-11.*` |
+| 逐层可行概率图 `fig:res_full`（AQWOA，N = 11，p2 = 30） | `exp2_whole_scheme/replay_layers.py` | `exp2_whole_scheme/figures/fig_replay_layers_N11_p2_30.*` |
 | 表 `tab:folding`（N = 6–11，p2 = 30） | `exp2_whole_scheme/table_folding.py` | `exp2_whole_scheme/tables/tab_folding_p2_30.tex` |
+| 附录图 `fig:random_start`（随机起始点，N = 5–13，p1 = 20） | `appendix_stage1_initialization/plot_random_start.py` | `appendix_stage1_initialization/figures/fig_appendix_random_start.*` |
+| 附录图 `fig:anchor_landscape`（起始点分布与 favorable start 的选取，N = 6–8） | `appendix_stage1_initialization/plot_landscape.py` | `appendix_stage1_initialization/figures/fig_2_anchor_landscape.*` |
 | 框架示意图和动机图 | 无（手绘） | — |
 
 **论文与代码中的方法名**（`results.csv` 的 `arm` 列）
@@ -194,12 +218,40 @@ python exp2_whole_scheme/run_stage2.py --output rerun
 
 ### 第 4 步：用新结果生成表和图
 
-所有制表和作图脚本都接受 `--results <文件>` 和 `--out <文件夹>`，例如：
+除 `replay_layers.py`（见下一节）外，所有制表和作图脚本都接受 `--results <文件>` 和 `--out <文件夹>`，例如：
 
 ```
 python exp2_whole_scheme/table_folding.py --results rerun/results.csv --out rerun
 python exp2_whole_scheme/plot_depth.py --results rerun/results.csv --out rerun
 ```
+
+### AQWOA 逐层的可行概率（论文图 `fig:res_full`；约 5 秒）
+
+```
+python exp2_whole_scheme/replay_layers.py
+```
+
+- 对 N = 11、p2 = 30 的 50 条序列，脚本从 `results/results.csv` 读取 AQWOA 优化后的参数 `theta_star`，从 anchor state 出发逐层重新施加线路，并记录每层之后的 P_F 和 P_GS（第 0 层就是 anchor state）。不做任何优化。
+- 中间各层属于同一个在 p2 = 30 下优化的线路，所以曲线不代表更浅的线路能达到的结果。
+- 每次运行重放得到的最终 P_F 和 P_GS 与保存值的差必须在 1e−9 以内，否则脚本会停止。
+- 突出显示的序列从 50 条中随机抽取（`--select-seed`，默认 20261215，抽到第 17 号 HNEDYYEAFHM）；也可以用 `--instance <0-49>` 直接指定。`--length` 和 `--p2` 可以换成其他设置，但结果文件中必须有该设置的全部 50 次 AQWOA 运行。
+- `--results <文件>` 可以读取其他结果文件。脚本没有 `--out`：输出总是写入 `exp2_whole_scheme/results/` 和 `exp2_whole_scheme/figures/`，并覆盖相同 N 和 p2 的文件。
+
+### 附录研究：Stage I 的起始点
+
+```
+python appendix_stage1_initialization/run_random_start.py --output rerun
+python appendix_stage1_initialization/run_landscape.py --output rerun
+python appendix_stage1_initialization/plot_random_start.py --results rerun/random_start.csv --out rerun
+python appendix_stage1_initialization/plot_landscape.py --results rerun --out rerun
+```
+
+- `run_random_start.py`：integer mixer，p1 = 20，N = 5–13，每个长度 30 个随机起始点（270 次运行，共 6.4 CPU 小时，其中 N = 13 占 5 小时）。快速测试可以用 `--lengths 5 6 7 8`。
+- `run_landscape.py`：N = 6–8，integer 和 binary 两种 mixer；12 个深度 p1 = 2–30 下共 2160 个随机起始点（`landscape_random.csv`），以及 p1 = 5、10、20 下共 5832 个网格起始点（`landscape_grid.csv`）；合计 0.5 CPU 小时。
+- 随机起始点在 $\gamma\in[0,2\pi]$、$t\in[0,\pi]$、$\beta\in[0,1]$ 上均匀抽取。网格起始点为 $\gamma=a/\sqrt{p_1}$、$t=b/\sqrt{p_1}$、$\beta=0.15$，$a\in[0.1,8]$、$b\in[0.05,4]$ 各取 18 个对数等距的值。如果一个网格起始点最终的 P_F 与该设置（N、p1、mixer）下找到的最佳 P_F 相差不超过 0.01，就算在该设置下成功。
+- binary mixer $\sum_q X_q$ 只用于这项起始点分布研究，论文中其他 Stage I 运行都使用 integer mixer。
+- 不加 `--output` 时，脚本使用 `appendix_stage1_initialization/results/`。那里已有全部运行，所以什么也不会重算。运行中断后，重复同一条命令即可继续。
+- 作图脚本还会打印附录正文中引用的数字。
 
 ### 更换主种子
 
@@ -234,6 +286,10 @@ python exp2_whole_scheme/table_mean_sd.py --results exp2_whole_scheme/results_se
 
 `run_config.json` 记录运行设置、$\lambda_N$、各 anchor state 的 P_F 和软件版本。`exp1_saw_preparation/results/stage1_depth.json` 每次 Stage I 运行一条记录，包括 `p_feasible`（Stage I 图的纵坐标）、`theta`、`nit`、`nfev`、`stop_reason` 和每层的角度。
 
+`exp2_whole_scheme/results/replay_layers_N11_p2_30.json` 保存突出显示的序列在每层之后的 P_F 和 P_GS（`p_feasible_per_layer`、`p_gs_per_layer`，各 31 个值，第一个是 anchor state）、该序列的汇总（`chosen`），以及 50 条序列逐层 P_F 变化的统计（`all_50_sequences`）。所有数值都是小数，不是百分数。
+
+`appendix_stage1_initialization/results/` 中的三个文件每次优化一行：`length`、`mixer`、`p1`；`run` 和 `seed`（随机起始点）或 `a` 和 `b`（网格起始点）；优化前的参数（`gamma_start`、`t_start`、`beta_start`）和优化后的参数（`gamma_opt`、`t_opt`、`beta_opt`）；优化前（`p_feasible_start`）、优化后（`p_feasible`）和均匀叠加态（`p_feasible_uniform`）的 P_F；最终的 $\langle Q_\mathrm{I}\rangle$（`expected_overlaps`）；以及 `nit`、`nfev`、`stop_reason`、`runtime_seconds`。
+
 **主要结果**（平均 P_GS，单位 %，p2 = 30，每个长度 50 条序列；带 SD 和 P_F 的完整表格见 `tables/tab_folding_p2_30.tex`）：
 
 | 方法 | N = 6 | 7 | 8 | 9 | 10 | 11 |
@@ -250,7 +306,7 @@ python exp2_whole_scheme/table_mean_sd.py --results exp2_whole_scheme/results_se
 - `src/self_test.py`（每个运行脚本启动时都会执行）检查以下几点：
   - 重叠数和接触与一个在三维四面体坐标中独立枚举的结果一致；
   - $|\mathcal{F}|$ 和 $\lambda_N$ 取上面给出的值；
-  - 两种 integer mixer 实现、anchor mixer 和 Stage I 线路都与稠密矩阵指数一致；
+  - 所有 integer mixer 实现、binary mixer、anchor mixer 和 Stage I 线路都与稠密矩阵指数一致；
   - $Q_\mathrm{II}$ 的基态等于 $X^*$；
   - 对四种方法，伴随梯度都与中心有限差分一致。
 - 第 1 步生成的 anchor state 与论文结果所用的逐位相同。
@@ -258,6 +314,8 @@ python exp2_whole_scheme/table_mean_sd.py --results exp2_whole_scheme/results_se
 - 冒烟测试的 48 次运行与 `results/results.csv` 中对应的行完全一致（除 `runtime_seconds` 外的所有列，包括 `theta_star`）。
 - 在两个结果文件夹中，`run_stage2.py` 都发现没有需要重算的运行，说明每个 `id` 都与代码生成的任务列表一致。
 - `exp2_whole_scheme/` 中的表和图都由上面的脚本重新生成：`tab_folding_p2_30.tex` 与论文所用文件逐字节相同，三张图逐像素相同。
+- `replay_layers.py` 重现了 N = 11、p2 = 30 全部 50 次 AQWOA 运行保存的最终 P_F 和 P_GS，误差在 1e−9 以内。在原始平台上重新运行，得到的 JSON 文件和 PNG 图逐字节相同。
+- 附录研究：用这里的代码重跑了起始点分布研究的全部 7992 次运行、随机起始点研究中 N ≤ 12 的全部 240 次运行，以及 N = 13 的 30 次中的 3 次，结果与 `appendix_stage1_initialization/results/` 中的文件完全一致（除 `runtime_seconds` 外的所有列）。N = 13 的其余 27 次没有重跑。重新生成的两张图与论文中的图逐像素相同。
 - `results/results.csv` 的数据完整性：4800 行，`ground_is_x_star` 全为 True，`norm_error` 最大 1.3e−12；`stop_reason`：converged 3815，maxiter 898，optimizer_stop 87。
 
 ---
