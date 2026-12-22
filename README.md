@@ -1,5 +1,12 @@
 # A Two-Stage Quantum Walk-based Optimization Framework for Protein Structure Prediction
 
+This repository contains the source code for reproducing the figures and results in the following paper:
+
+> **Two-Stage Quantum-Walk Algorithm for Constrained Combinatorial Optimization: Protein Folding on a Tetrahedral Lattice**
+> Kang Xu, Mathieu Roget, Kaushika De Silva, Cédric Damour, Yusen Wu, Frederic Cadet, and Jingbo B. Wang
+> [arXiv:2612.34632](https://arxiv.org/abs/2612.34632)
+
+
 Code and data that reproduce every numerical result of the paper. All quantum states are simulated exactly as state vectors, with no measurement sampling and no noise.
 
 The framework has two stages:
